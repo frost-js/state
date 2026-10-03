@@ -71,7 +71,7 @@ Load the bundle from your own copy or a CDN:
 
 The package root resolves to the prebuilt ESM bundle. Published files under `dist/` and `src/` are also available through matching package subpaths.
 
-## Quick Start
+## Usage
 
 ### Reactive values
 
@@ -330,7 +330,7 @@ settings.ui.compact; // true
 
 Deep wrapping and merging preserve cycles and shared plain-object references.
 
-## Behavior Notes
+## Behavior notes
 
 - `useEffect()` tracks only the states read synchronously during the latest successful run. A failed rerun retains the previous subscriptions; a failed initial run releases them.
 - `useEffect()` coalesces normal re-runs in a microtask.
@@ -352,11 +352,17 @@ Deep wrapping and merging preserve cycles and shared plain-object references.
 
 ## Development
 
+Install dependencies with `npm ci`.
+
 ```bash
 npm test
 npm run lint
 npm run build
 ```
+
+`npm test` runs the Vitest suite against the source files.
+
+`npm run test:coverage` runs the suite and writes coverage reports to `coverage/`.
 
 ## License
 

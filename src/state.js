@@ -167,7 +167,7 @@ export function useEffect(callback, { weak = false } = {}) {
     }
 
     return debounced;
-};
+}
 
 /**
  * Creates a reactive state container.
@@ -177,7 +177,7 @@ export function useEffect(callback, { weak = false } = {}) {
  */
 export function useState(value) {
     return createState(value);
-};
+}
 
 /**
  * Creates a state accessor with an optional hook before every write.
@@ -248,4 +248,4 @@ export function createState(value, onWrite) {
     });
 
     return state;
-};
+}
