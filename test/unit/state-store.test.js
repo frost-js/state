@@ -10,7 +10,7 @@ import { tick } from '../support/tick.js';
 describe('StateStore', () => {
     describe('proxy access', () => {
         it('constructs callable stores without string code generation', async () => {
-            const fixture = fileURLToPath(new URL('../support/no-code-generation.js', import.meta.url));
+            const fixture = fileURLToPath(new URL('../support/callable-store.fixture.js', import.meta.url));
 
             await promisify(execFile)(execPath, [
                 '--disallow-code-generation-from-strings',
