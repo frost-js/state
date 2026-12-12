@@ -36,7 +36,7 @@ Import the minified ESM bundle directly from a CDN:
 
 ```html
 <script type="module">
-    import { useEffect, useState } from 'https://cdn.jsdelivr.net/npm/@fr0st/state@latest/dist/frost-state.esm.min.js';
+    import { useEffect, useState } from 'https://cdn.jsdelivr.net/npm/@fr0st/state@1/dist/frost-state.esm.min.js';
 
     const count = useState(0);
 
@@ -55,7 +55,7 @@ Load the bundle from your own copy or a CDN:
 ```html
 <script src="/path/to/dist/frost-state.min.js"></script>
 <!-- or -->
-<script src="https://cdn.jsdelivr.net/npm/@fr0st/state@latest/dist/frost-state.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@fr0st/state@1/dist/frost-state.min.js"></script>
 <script>
     const { StateStore, useEffect, useState } = globalThis.State;
 
