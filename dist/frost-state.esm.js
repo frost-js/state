@@ -1,4 +1,4 @@
-//#region src/callable.js
+// src/callable.js
 /**
 * Creates a callable instance without runtime code generation.
 * Returning a function lets subclasses initialize their fields on it.
@@ -12,8 +12,7 @@ var Callable = class extends Function {
 	}
 };
 
-//#endregion
-//#region src/helpers.js
+// src/helpers.js
 /**
 * Checks whether a value has `Object.prototype`.
 * Values with a null prototype, arrays, and class instances return `false`.
@@ -24,8 +23,7 @@ function isPlainObject(value) {
 	return value !== null && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype;
 }
 
-//#endregion
-//#region src/state.js
+// src/state.js
 var activeEffects = [];
 var effectNextStates = /* @__PURE__ */ new WeakMap();
 var stateEffects = /* @__PURE__ */ new WeakMap();
@@ -193,8 +191,7 @@ function createState(value, onWrite) {
 	return state;
 }
 
-//#endregion
-//#region src/state-store.js
+// src/state-store.js
 /** @import { StateAccessor } from './state.js' */
 /**
 * Creates a callable, proxy-backed keyed reactive store.
@@ -458,6 +455,5 @@ var StateStore = class StateStore extends Callable {
 	}
 };
 
-//#endregion
 export { StateStore, useEffect, useState };
 //# sourceMappingURL=frost-state.esm.js.map

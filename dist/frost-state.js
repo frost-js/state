@@ -4,7 +4,7 @@
   (global = typeof globalThis !== 'undefined' ? globalThis : global || self, factory((global.State = {})));
 })(this, function(exports) {
 Object.defineProperty(exports, Symbol.toStringTag, { value: 'Module' });
-//#region src/callable.js
+// src/callable.js
 /**
 	* Creates a callable instance without runtime code generation.
 	* Returning a function lets subclasses initialize their fields on it.
@@ -18,8 +18,7 @@ Object.defineProperty(exports, Symbol.toStringTag, { value: 'Module' });
 		}
 	};
 
-//#endregion
-//#region src/helpers.js
+// src/helpers.js
 /**
 	* Checks whether a value has `Object.prototype`.
 	* Values with a null prototype, arrays, and class instances return `false`.
@@ -30,8 +29,7 @@ Object.defineProperty(exports, Symbol.toStringTag, { value: 'Module' });
 		return value !== null && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype;
 	}
 
-//#endregion
-//#region src/state.js
+// src/state.js
 	var activeEffects = [];
 	var effectNextStates = /* @__PURE__ */ new WeakMap();
 	var stateEffects = /* @__PURE__ */ new WeakMap();
@@ -199,8 +197,7 @@ Object.defineProperty(exports, Symbol.toStringTag, { value: 'Module' });
 		return state;
 	}
 
-//#endregion
-//#region src/state-store.js
+// src/state-store.js
 /** @import { StateAccessor } from './state.js' */
 	/**
 	* Creates a callable, proxy-backed keyed reactive store.
@@ -464,7 +461,6 @@ Object.defineProperty(exports, Symbol.toStringTag, { value: 'Module' });
 		}
 	};
 
-//#endregion
 exports.StateStore = StateStore;
 exports.useEffect = useEffect;
 exports.useState = useState;
