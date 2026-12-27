@@ -147,14 +147,14 @@ Object.defineProperty(exports, Symbol.toStringTag, { value: 'Module' });
 	* @returns {StateAccessor<T>} The state accessor.
 	*/
 	function useState(value) {
-		return createState(value);
+		return createState(value).state;
 	}
 	/**
 	* Creates a state accessor with an optional hook before every write.
 	* @template T
 	* @param {T} value The initial state value.
 	* @param {Function} [onWrite] The hook, including writes of an unchanged value.
-	* @returns {StateAccessor<T>} The state accessor.
+	* @returns {{state: StateAccessor<T>, reset: () => boolean}} The accessor and its store deletion operation.
 	*/
 	function createState(value, onWrite) {
 		let previous;
@@ -194,7 +194,15 @@ Object.defineProperty(exports, Symbol.toStringTag, { value: 'Module' });
 			get,
 			set
 		});
-		return state;
+		const reset = () => {
+			set(void 0);
+			previous = void 0;
+			return effects.size > 0;
+		};
+		return {
+			state,
+			reset
+		};
 	}
 
 // src/state-store.js
@@ -326,8 +334,11 @@ Object.defineProperty(exports, Symbol.toStringTag, { value: 'Module' });
 				deleteProperty(target, prop) {
 					if (typeof prop === "symbol") return Reflect.deleteProperty(target, prop);
 					if (target.#isReservedStateKey(prop)) return false;
-					target.#state.get(prop)?.set(void 0);
-					target.#visibleKeys.delete(prop);
+					const entry = target.#state.get(prop);
+					if (entry) {
+						if (!entry.reset() && !entry.exposed) target.#state.delete(prop);
+						target.#visibleKeys.delete(prop);
+					}
 					return true;
 				},
 				get(target, prop) {
@@ -346,7 +357,7 @@ Object.defineProperty(exports, Symbol.toStringTag, { value: 'Module' });
 						configurable: true,
 						enumerable: true,
 						writable: true,
-						value: target.#state.get(prop).get(false)
+						value: target.#state.get(prop).state.get(false)
 					};
 				},
 				has(target, prop) {
@@ -402,21 +413,18 @@ Object.defineProperty(exports, Symbol.toStringTag, { value: 'Module' });
 		* @param {string} key The state key.
 		* @param {T} [defaultValue] The default value when creating.
 		* @returns {StateAccessor<T>} The state accessor for the key.
-		* @throws {TypeError} If `key` is reserved by `StateStore`.
+		* @throws {TypeError} If `key` is not a string or is reserved by `StateStore`.
 		*/
 		use(key, defaultValue) {
+			if (typeof key !== "string") throw new TypeError("StateStore keys must be strings");
 			if (this.#isReservedStateKey(key)) throw new TypeError(`"${key}" is a reserved StateStore key`);
-			if (this.#state.has(key)) {
-				const state = this.#state.get(key);
-				if (!this.has(key)) {
-					this.#visibleKeys.add(key);
-					if (arguments.length > 1) state.value = defaultValue;
-				}
-				return state;
+			const entry = this.#state.get(key) ?? this.#createState(key, defaultValue);
+			entry.exposed = true;
+			if (!this.has(key)) {
+				this.#visibleKeys.add(key);
+				if (arguments.length > 1) entry.state.value = defaultValue;
 			}
-			const state = this.#createState(key, defaultValue);
-			this.#visibleKeys.add(key);
-			return state;
+			return entry.state;
 		}
 		/**
 		* Creates or updates a visible state key.
@@ -425,19 +433,21 @@ Object.defineProperty(exports, Symbol.toStringTag, { value: 'Module' });
 		* @throws {TypeError} If `key` is reserved by `StateStore`.
 		*/
 		#assignKey(key, value) {
-			this.use(key).set(value);
+			if (this.#isReservedStateKey(key)) throw new TypeError(`"${key}" is a reserved StateStore key`);
+			(this.#state.get(key) ?? this.#createState(key, void 0)).state.set(value);
 		}
 		/**
 		* Creates an accessor that exposes its key whenever it is written.
 		* @template T
 		* @param {string} key The state key.
 		* @param {T} value The initial state value.
-		* @returns {StateAccessor<T>} The state accessor.
+		* @returns {{state: StateAccessor<T>, reset: () => boolean, exposed: boolean}} The store entry.
 		*/
 		#createState(key, value) {
-			const state = createState(value, () => this.#visibleKeys.add(key));
-			this.#state.set(key, state);
-			return state;
+			const entry = createState(value, () => this.#visibleKeys.add(key));
+			entry.exposed = false;
+			this.#state.set(key, entry);
+			return entry;
 		}
 		/**
 		* Checks whether a key belongs to the store API or a non-configurable Function property.
@@ -455,9 +465,9 @@ Object.defineProperty(exports, Symbol.toStringTag, { value: 'Module' });
 		* @returns {*} The current value, or `undefined` when the key is missing.
 		*/
 		#readKey(key) {
-			if (this.#state.has(key)) return this.#state.get(key).value;
+			if (this.#state.has(key)) return this.#state.get(key).state.value;
 			if (!isTrackingEffects()) return;
-			return this.#createState(key, void 0).value;
+			return this.#createState(key, void 0).state.value;
 		}
 	};
 

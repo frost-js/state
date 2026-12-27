@@ -343,7 +343,7 @@ Deep wrapping and merging preserve cycles and shared plain-object references.
 - Arrays, dates, class instances, and null-prototype objects are treated as plain values rather than nested stores.
 - Missing property reads such as `store.missing` return `undefined`. Reads made during effect tracking still subscribe to later value changes without exposing the key.
 - `store.has(key)`, `key in store`, `store.keys()`, and `Object.keys(store)` do not create effect subscriptions. Read a key's value to track it.
-- Deleting a key resets its accessor to `undefined` and hides the key. Effects are scheduled when that changes the value. Writing through a previously returned accessor restores the key, including writes of `undefined`.
+- Deleting a key clears its value and `previous` history and hides the key. The store releases unobserved accessors that have never been returned to callers. Effects are scheduled when that changes the value. Writing through a previously returned accessor restores the key, including writes of `undefined`.
 - For string state keys, accessor properties and restrictive descriptors are rejected without changing the key. `Object.defineProperty` throws; `Reflect.defineProperty` returns `false`.
 - Stores must remain extensible. `Object.preventExtensions`, `Object.seal`, and `Object.freeze` throw without changing the store. `Reflect.preventExtensions` returns `false`.
 - `constructor`, `use`, `set`, `has`, `keys`, `arguments`, `caller`, and `prototype` are reserved and cannot be used as state keys. `name` and `length` are valid state keys.

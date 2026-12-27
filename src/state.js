@@ -176,7 +176,7 @@ export function useEffect(callback, { weak = false } = {}) {
  * @returns {StateAccessor<T>} The state accessor.
  */
 export function useState(value) {
-    return createState(value);
+    return createState(value).state;
 }
 
 /**
@@ -184,7 +184,7 @@ export function useState(value) {
  * @template T
  * @param {T} value The initial state value.
  * @param {Function} [onWrite] The hook, including writes of an unchanged value.
- * @returns {StateAccessor<T>} The state accessor.
+ * @returns {{state: StateAccessor<T>, reset: () => boolean}} The accessor and its store deletion operation.
  */
 export function createState(value, onWrite) {
     let previous;
@@ -247,5 +247,12 @@ export function createState(value, onWrite) {
         set,
     });
 
-    return state;
+    // Deletion ends the value history but existing subscribers still observe the reset.
+    const reset = () => {
+        set(undefined);
+        previous = undefined;
+        return effects.size > 0;
+    };
+
+    return { state, reset };
 }

@@ -216,9 +216,14 @@ export default class StateStore extends Callable {
                         return false;
                     }
 
-                    // Retain the accessor so existing subscribers observe later writes.
-                    target.#state.get(prop)?.set(undefined);
-                    target.#visibleKeys.delete(prop);
+                    const entry = target.#state.get(prop);
+                    if (entry) {
+                        const subscribed = entry.reset();
+                        if (!subscribed && !entry.exposed) {
+                            target.#state.delete(prop);
+                        }
+                        target.#visibleKeys.delete(prop);
+                    }
 
                     return true;
                 },
@@ -251,7 +256,7 @@ export default class StateStore extends Callable {
                             configurable: true,
                             enumerable: true,
                             writable: true,
-                            value: target.#state.get(prop).get(false),
+                            value: target.#state.get(prop).state.get(false),
                         };
                     }
 
@@ -334,32 +339,27 @@ export default class StateStore extends Callable {
      * @param {string} key The state key.
      * @param {T} [defaultValue] The default value when creating.
      * @returns {StateAccessor<T>} The state accessor for the key.
-     * @throws {TypeError} If `key` is reserved by `StateStore`.
+     * @throws {TypeError} If `key` is not a string or is reserved by `StateStore`.
      */
     use(key, defaultValue) {
+        if (typeof key !== 'string') {
+            throw new TypeError('StateStore keys must be strings');
+        }
+
         if (this.#isReservedStateKey(key)) {
             throw new TypeError(`"${key}" is a reserved StateStore key`);
         }
 
-        if (this.#state.has(key)) {
-            const state = this.#state.get(key);
-
-            if (!this.has(key)) {
-                this.#visibleKeys.add(key);
-
-                if (arguments.length > 1) {
-                    state.value = defaultValue;
-                }
+        const entry = this.#state.get(key) ?? this.#createState(key, defaultValue);
+        entry.exposed = true;
+        if (!this.has(key)) {
+            this.#visibleKeys.add(key);
+            if (arguments.length > 1) {
+                entry.state.value = defaultValue;
             }
-
-            return state;
         }
 
-        const state = this.#createState(key, defaultValue);
-
-        this.#visibleKeys.add(key);
-
-        return state;
+        return entry.state;
     }
 
     /**
@@ -369,7 +369,12 @@ export default class StateStore extends Callable {
      * @throws {TypeError} If `key` is reserved by `StateStore`.
      */
     #assignKey(key, value) {
-        this.use(key).set(value);
+        if (this.#isReservedStateKey(key)) {
+            throw new TypeError(`"${key}" is a reserved StateStore key`);
+        }
+
+        const entry = this.#state.get(key) ?? this.#createState(key, undefined);
+        entry.state.set(value);
     }
 
     /**
@@ -377,14 +382,14 @@ export default class StateStore extends Callable {
      * @template T
      * @param {string} key The state key.
      * @param {T} value The initial state value.
-     * @returns {StateAccessor<T>} The state accessor.
+     * @returns {{state: StateAccessor<T>, reset: () => boolean, exposed: boolean}} The store entry.
      */
     #createState(key, value) {
-        const state = createState(value, () => this.#visibleKeys.add(key));
+        const entry = createState(value, () => this.#visibleKeys.add(key));
+        entry.exposed = false;
+        this.#state.set(key, entry);
 
-        this.#state.set(key, state);
-
-        return state;
+        return entry;
     }
 
     /**
@@ -413,13 +418,13 @@ export default class StateStore extends Callable {
      */
     #readKey(key) {
         if (this.#state.has(key)) {
-            return this.#state.get(key).value;
+            return this.#state.get(key).state.value;
         }
 
         if (!isTrackingEffects()) {
             return undefined;
         }
 
-        return this.#createState(key, undefined).value;
+        return this.#createState(key, undefined).state.value;
     }
 }

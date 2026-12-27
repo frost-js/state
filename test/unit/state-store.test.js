@@ -194,6 +194,22 @@ describe('StateStore', () => {
     });
 
     describe('property operations', () => {
+        it('rejects invalid accessor keys before they can break proxy enumeration', () => {
+            const store = new StateStore();
+            assert.throws(() => store.use(1), TypeError);
+            assert.deepStrictEqual(Object.keys(store), []);
+        });
+
+        it('clears deleted value history while preserving returned accessors', () => {
+            const store = new StateStore();
+            const state = store.use('item', {});
+            state.value = {};
+            assert.ok(state.previous);
+            delete store.item;
+            assert.strictEqual(state.previous, undefined);
+            assert.strictEqual(store.use('item'), state);
+        });
+
         it('deletes keys reactively and preserves subscriptions on reassignment', async () => {
             const store = StateStore.wrap({ count: 1 });
             const values = [];
