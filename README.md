@@ -105,8 +105,6 @@ useEffect(() => {
 store.count = 1; // logs "count = 1" on the next microtask
 ```
 
-TypeScript note: Frost State is written in JavaScript and uses JSDoc types, which most editors surface as IntelliSense.
-
 ## API
 
 Frost State exports three named APIs from `@fr0st/state`: `useState`, `useEffect`, and `StateStore`.
@@ -187,7 +185,7 @@ effect.stop();
 
 ### `StateStore`
 
-Creates a callable, proxy-backed keyed store for state accessors. Property reads
+Creates a keyed store that you can call to get a state accessor. Property reads
 return stored values, property assignment writes keys, and missing string-key reads
 return `undefined`. Effects that read missing keys subscribe to later value changes
 without exposing those keys through enumeration.
@@ -234,8 +232,7 @@ store.has('count'); // true
 Array.from(store.keys()); // ['count', 'label']
 ```
 
-Deletion preserves the accessor so effects and previously returned accessors stay
-connected to the key:
+Deleting a key clears its value and `previous` history. Existing effects and saved accessors stay connected to the key. Writing through a saved accessor restores the key, even if you write `undefined`.
 
 ```js
 import { StateStore } from '@fr0st/state';
@@ -328,8 +325,6 @@ settings.ui.theme; // 'light'
 settings.ui.compact; // true
 ```
 
-Deep wrapping and merging preserve cycles and shared plain-object references.
-
 ## Behavior notes
 
 - `useEffect()` tracks only the states read synchronously during the latest successful run. A failed rerun retains the previous subscriptions; a failed initial run releases them.
@@ -343,7 +338,7 @@ Deep wrapping and merging preserve cycles and shared plain-object references.
 - Arrays, dates, class instances, and null-prototype objects are treated as plain values rather than nested stores.
 - Missing property reads such as `store.missing` return `undefined`. Reads made during effect tracking still subscribe to later value changes without exposing the key.
 - `store.has(key)`, `key in store`, `store.keys()`, and `Object.keys(store)` do not create effect subscriptions. Read a key's value to track it.
-- Deleting a key clears its value and `previous` history and hides the key. The store releases unobserved accessors that have never been returned to callers. Effects are scheduled when that changes the value. Writing through a previously returned accessor restores the key, including writes of `undefined`.
+- Deleting a key schedules subscribed effects if its value changes.
 - For string state keys, accessor properties and restrictive descriptors are rejected without changing the key. `Object.defineProperty` throws; `Reflect.defineProperty` returns `false`.
 - Stores must remain extensible. `Object.preventExtensions`, `Object.seal`, and `Object.freeze` throw without changing the store. `Reflect.preventExtensions` returns `false`.
 - `constructor`, `use`, `set`, `has`, `keys`, `arguments`, `caller`, and `prototype` are reserved and cannot be used as state keys. `name` and `length` are valid state keys.
@@ -352,17 +347,9 @@ Deep wrapping and merging preserve cycles and shared plain-object references.
 
 ## Development
 
-Install dependencies with `npm ci`.
+From a source checkout, run `npm ci` and `npm run build` to rebuild the bundles.
 
-```bash
-npm test
-npm run lint
-npm run build
-```
-
-`npm test` runs the Vitest suite against the source files.
-
-`npm run test:coverage` runs the suite and writes coverage reports to `coverage/`.
+See [Contributing](./CONTRIBUTING.md) for linting and test instructions.
 
 ## License
 
